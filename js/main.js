@@ -100,9 +100,9 @@ reset.addEventListener("click", () => {
   }
 });
 
-takeBack.addEventListener("click", () => {
-  alert("Just like life, in chess, there are no takebacks.");
-});
+// takeBack.addEventListener("click", () => {
+//   alert("Just like life, in chess, there are no takebacks.");
+// });
 
 makeMove.addEventListener("click", () => {
   setTimeout(() => {

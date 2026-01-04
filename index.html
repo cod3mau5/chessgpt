@@ -9,7 +9,7 @@
     <!-- Bootstrap core CSS -->
     <link href="assets/dist/css/bootstrap.min.css" rel="stylesheet" />
 
-    <link rel="stylesheet" href="../assets/styles/cm-chessboard.css" />
+    <link rel="stylesheet" href="assets/styles/cm-chessboard.css" />
 
     <!-- Custom styles for this template -->
     <link href="styles.css" rel="stylesheet" type="text/css" />
@@ -102,7 +102,78 @@
         >
       </div>
     </footer>
-  </body>
+  <script>
+    // === Take Back por FEN (robusto) ===
+    (function () {
+      var fenInput = document.getElementById('fen');
+      var setBtn   = document.getElementById('setFEN');
+      var backBtn  = document.getElementById('takeBack');
+      if (!fenInput || !setBtn || !backBtn) return;
+
+      // Limpia cualquier handler anterior del botón (incl. el troll)
+      var cleanBack = backBtn.cloneNode(true);
+      backBtn.parentNode.replaceChild(cleanBack, backBtn);
+      backBtn = cleanBack;
+
+      var fenHistory = [];
+      var lastFen = null;
+
+      function pushIfChanged(v) {
+        if (!v) return;
+        if (fenHistory.length === 0 || fenHistory[fenHistory.length - 1] !== v) {
+          fenHistory.push(v);
+        }
+        syncBtn();
+      }
+
+      function syncBtn() {
+        backBtn.disabled = fenHistory.length <= 1;
+      }
+
+      // Deshacer N pasos (1 por defecto). Shiftclick => 2 pasos.
+      function takeBack(steps) {
+        if (steps == null) steps = 1;
+        if (fenHistory.length <= 1) return;
+        var keep = Math.max(1, fenHistory.length - steps); // conserva siempre la inicial
+        fenHistory.splice(keep);
+        var target = fenHistory[fenHistory.length - 1];
+        fenInput.value = target;
+        setBtn.click(); // reutiliza tu lógica existente
+        syncBtn();
+      }
+
+      // Polling ligero para detectar cambios de FEN aunque se actualice por código
+      // (input/change no se disparan si alguien hace fenInput.value = '...').
+      setInterval(function () {
+        var v = (fenInput.value || '').trim();
+        if (v && v !== lastFen) {
+          lastFen = v;
+          pushIfChanged(v);
+        }
+      }, 250);
+
+      // Hook del botón de Take Back
+      backBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        takeBack(e.shiftKey ? 2 : 1);
+      });
+
+      // Snapshot inicial (por si ya hay FEN cargada al abrir)
+      (function init() {
+        var v = (fenInput.value || '').trim();
+        lastFen = v;
+        pushIfChanged(v || 'startpos');
+      })();
+
+      // Expón un reset opcional (p.ej., al iniciar juego nuevo)
+      window.resetFenHistory = function () {
+        fenHistory.length = 0;
+        lastFen = (fenInput.value || '').trim();
+        pushIfChanged(lastFen || 'startpos');
+      };
+    })();
+  </script>
+</body>
   <script src="js/betafish.js"></script>
   <script type="module" src="js/main.js"></script>
 </html>
